@@ -444,7 +444,13 @@ const extend = (term) => {
     // so every keystroke was echoed twice.
     if (replay && term.NO_REPLAY.includes(term.parseCommandLine(term.deepLink).cmd)) return;
     if (term.deepLink != "") {
-      term.executeCommandLine(term.deepLink, {
+      const parsed = term.parseCommandLine(term.deepLink);
+
+      if (parsed.cmd === "eval" && window.confirm(parsed.line) !== true) {
+        return;
+      }
+
+      term.executeCommandLine(parsed.line, {
         addToHistory: false,
         promptAfter: false,
         showLeadingNewline: false,
