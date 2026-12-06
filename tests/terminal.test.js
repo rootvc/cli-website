@@ -127,3 +127,47 @@ describe("runRootTerminal", () => {
     expect(term.onData).not.toHaveBeenCalled();
   });
 });
+
+// `cd <Tab>` used to filter out every entry of the current directory, so it
+// never offered anything. Directories are the _DIRS keys and /home's entries.
+describe("cd tab completion", () => {
+  const dirs = {
+    "~": ["id_rsa", "welcome.htm", "README.md"],
+    bin: ["zsh"],
+    home: ["avidan", "guest", "root"],
+    "/": ["bin", "home"],
+  };
+
+  function completeFrom(cwd, line) {
+    const { runRootTerminal } = loadTerminalScript({
+      _DIRS: dirs,
+      _filesHere: () => dirs[cwd],
+    });
+    const term = createTerm({ cwd, currentLine: line, writeln: vi.fn() });
+    runRootTerminal(term);
+    term._onData("\t");
+    return term;
+  }
+
+  it("lists the directories under /", () => {
+    const term = completeFrom("/", "cd ");
+    expect(term.tabOptions).toEqual(["bin", "home"]);
+    expect(term.writeln).toHaveBeenCalledWith("\r\nbin   home");
+  });
+
+  it("completes a unique prefix", () => {
+    const term = completeFrom("/", "cd h");
+    expect(term.setCurrentLine).toHaveBeenCalledWith("cd home");
+  });
+
+  it("offers the home directories inside /home", () => {
+    const term = completeFrom("home", "cd a");
+    expect(term.setCurrentLine).toHaveBeenCalledWith("cd avidan");
+  });
+
+  it("does not offer plain files", () => {
+    const term = completeFrom("~", "cd ");
+    expect(term.setCurrentLine).not.toHaveBeenCalled();
+    expect(term.writeln).not.toHaveBeenCalled();
+  });
+});
