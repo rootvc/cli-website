@@ -114,7 +114,12 @@ describe("apply", () => {
 // Loads the full command set with a fake terminal. `cd` is the one command with
 // real branching logic — a switch over ~, .., /home, /bin and team member names
 // — and it drives term.cwd, which the prompt renders on every keystroke.
-function loadCommands({ cwd = "~", user = "guest", team = { avidan: {} } } = {}) {
+function loadCommands({
+  cwd = "~",
+  user = "guest",
+  team = { avidan: {} },
+  globals = {},
+} = {}) {
   const term = {
     cwd,
     user,
@@ -134,6 +139,7 @@ function loadCommands({ cwd = "~", user = "guest", team = { avidan: {} } } = {})
     portfolio: {},
     colorText: (text) => text,
     window: {},
+    ...globals,
   });
   vm.runInContext(commandSource, context);
   const commands = vm.runInContext("commands", context);
@@ -267,5 +273,59 @@ describe("claude", () => {
     expect(box.length).toBeGreaterThan(2);
     const widths = new Set(box.map((l) => l.length));
     expect(widths.size).toBe(1);
+  });
+});
+
+describe("pwd", () => {
+  it.each([
+    ["~", "/home/guest"],
+    ["home", "/home"],
+    ["bin", "/bin"],
+    ["/", "/"],
+  ])("in %s prints %s", (cwd, expected) => {
+    const { commands, term } = loadCommands({ cwd });
+    commands.pwd([]);
+    expect(term.stylePrint).toHaveBeenCalledWith(expected);
+  });
+});
+
+// grep highlights with real escape codes here, because the bugs only show up
+// once the colour is visible: an unknown style name printed no colour at all,
+// and re-running replaceAll per match re-matched digits inside the codes.
+describe("grep", () => {
+  const RED = "\x1b[1;31m";
+  const RESET = "\x1b[0;38m";
+  function loadGrep(contents) {
+    return loadCommands({
+      globals: {
+        _DIRS: { "~": ["notes.txt"] },
+        getFileContents: () => contents,
+        colorText: (text, style) =>
+          style === "match" ? `${RED}${text}${RESET}` : text,
+      },
+    });
+  }
+
+  it("highlights every match exactly once", () => {
+    const { commands, term } = loadGrep("fund 1, fund 1, fund 11");
+    commands.grep(["1", "notes.txt"]);
+    expect(term.writeln).toHaveBeenCalledWith(
+      `fund ${RED}1${RESET}, fund ${RED}1${RESET}, fund ${RED}1${RESET}${RED}1${RESET}`
+    );
+  });
+
+  it("treats the pattern as a regular expression", () => {
+    const { commands, term } = loadGrep("root.vc rootxvc");
+    commands.grep(["root.vc", "notes.txt"]);
+    expect(term.writeln).toHaveBeenCalledWith(
+      `${RED}root.vc${RESET} ${RED}rootxvc${RESET}`
+    );
+  });
+
+  it("reports an invalid pattern instead of throwing", () => {
+    const { commands, term } = loadGrep("anything");
+    expect(() => commands.grep(["(", "notes.txt"])).not.toThrow();
+    expect(term.stylePrint).toHaveBeenCalledWith("%grep%: invalid pattern: (");
+    expect(term.writeln).not.toHaveBeenCalled();
   });
 });

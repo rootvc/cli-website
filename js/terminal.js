@@ -148,10 +148,14 @@ function runRootTerminal(term) {
                 .filter((f) => f.startsWith(tabRest))
                 .sort();
             } else if (["cd"].includes(tabCmd)) {
+              // Directories are the _DIRS keys (bin, home) and every entry
+              // of /home; plain files like id_rsa are not cd targets.
               term.tabOptions = _filesHere()
                 .filter(
                   (dir) =>
-                    dir.startsWith(tabRest) && !_DIRS[term.cwd].includes(dir)
+                    dir.startsWith(tabRest) &&
+                    (term.cwd === "home" ||
+                      Object.prototype.hasOwnProperty.call(_DIRS, dir))
                 )
                 .sort();
             }
@@ -230,6 +234,7 @@ function colorText(text, color) {
     user: "\x1b[1;33m",
     prompt: "\x1b[1;32m",
     bold: "\x1b[1;37m",
+    match: "\x1b[1;31m",
   };
   return `${colors[color] || ""}${text}\x1b[0;38m`;
 }

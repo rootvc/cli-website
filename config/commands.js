@@ -236,7 +236,7 @@ const commands = {
 
   // Expands ~ to /home/<user> to mimic a real shell.
   pwd: function () {
-    term.stylePrint("/" + term.cwd.replaceAll("~", `home/${term.user}`));
+    term.stylePrint(_cwdPath());
   },
 
   ls: function () {
@@ -387,11 +387,18 @@ const commands = {
     }
 
     if (_filesHere().includes(filename)) {
-      let file = getFileContents(filename);
-      const matches = file.matchAll(q);
-      for (const match of matches) {
-        file = file.replaceAll(match[0], colorText(match[0], "files"));
+      let pattern;
+      try {
+        pattern = new RegExp(q, "g");
+      } catch {
+        term.stylePrint(`%grep%: invalid pattern: ${q}`);
+        return;
       }
+      // One pass over the original text. Re-running replaceAll per match
+      // would re-match inside escape codes already inserted (try `grep 1`).
+      const file = getFileContents(filename).replace(pattern, (match) =>
+        match ? colorText(match, "match") : match
+      );
       term.writeln(file);
     } else {
       term.stylePrint(`No such file or directory: ${filename}`);
@@ -687,7 +694,7 @@ const commands = {
   claude: function () {
     const clay = (text) => `\x1b[38;5;209m${text}\x1b[0;38m`;
     const dim = (text) => `\x1b[2m${text}\x1b[0;38m`;
-    const cwd = "/" + term.cwd.replaceAll("~", `home/${term.user}`);
+    const cwd = _cwdPath();
 
     _claudeBox([
       `${clay("✻")} Welcome to Claude Code!`,
@@ -955,6 +962,13 @@ for (const [key, val] of Object.entries(portfolio)) {
 // README.md is hidden from guest — root can see everything.
 function _filesHere() {
   return _DIRS[term.cwd].filter((e) => e != "README.md" || term.user == "root");
+}
+
+// Absolute path of the working directory, as pwd prints it. The root
+// directory is stored as "/", so prefixing another slash would print "//".
+function _cwdPath() {
+  if (term.cwd === "/") return "/";
+  return "/" + term.cwd.replaceAll("~", `home/${term.user}`);
 }
 
 // Draws a rounded box like the Claude Code welcome banner. Lines are padded
