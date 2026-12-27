@@ -114,7 +114,9 @@ const extend = (term) => {
     }
 
     if (allowWrapping && wrap) {
-      text = _wordWrap(text, Math.min(term.cols, 76));
+      // Continuation lines of a bullet line up under its text.
+      const bullet = text.match(/^\s*• /);
+      text = _wordWrap(text, Math.min(term.cols, 76), bullet ? bullet[0].length : 0);
     }
 
     // Replace %commandName% tokens with styled command names. One alternation
@@ -539,18 +541,21 @@ function _commandTokenRegex() {
 
 // Wraps str at word boundaries to fit within maxWidth characters per line.
 // Falls back to a hard break at maxWidth if no whitespace is found.
+// Lines after the first are indented by `indent` spaces.
 // TODO: This doesn't work well at detecting existing newlines in the input.
 // https://stackoverflow.com/questions/14484787/wrap-text-in-javascript
-function _wordWrap(str, maxWidth) {
+function _wordWrap(str, maxWidth, indent = 0) {
+  if (indent >= maxWidth) indent = 0; // no room left for text
+  const pad = " ".repeat(indent);
   const newLineStr = "\r\n";
   let res = "";
   while (str.length > maxWidth) {
     let found = false;
     // Scan backwards from maxWidth to find a whitespace break point.
-    for (let i = maxWidth - 1; i >= 0; i--) {
+    for (let i = maxWidth - 1; i >= indent; i--) {
       if (_testWhite(str.charAt(i))) {
         res = res + [str.slice(0, i), newLineStr].join("");
-        str = str.slice(i + 1);
+        str = pad + str.slice(i + 1);
         found = true;
         break;
       }
@@ -558,7 +563,7 @@ function _wordWrap(str, maxWidth) {
     // No whitespace found — hard-break at maxWidth.
     if (!found) {
       res += [str.slice(0, maxWidth), newLineStr].join("");
-      str = str.slice(maxWidth);
+      str = pad + str.slice(maxWidth);
     }
   }
   return res + str;

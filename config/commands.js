@@ -832,6 +832,41 @@ const commands = {
     }
   },
 
+  // `make associate` is the hidden front door to the associate job: the listing,
+  // then a fake build that fails for want of a human. The build log goes last
+  // because the listing is several screens long and the terminal ends up
+  // scrolled to the bottom. Deliberately not in help.js; the social posts hint
+  // at it. Loose phrasing (`make me an associate`) works too. Once the role is
+  // out of jobs.js, make says it is up to date.
+  make: function (args) {
+    const target = (args.find((arg) => !arg.startsWith("-")) || "").toLowerCase();
+
+    if (args.some((arg) => /^associates?$/i.test(arg))) {
+      const id = Object.keys(jobs).find((key) => /associate/i.test(jobs[key][0]));
+      if (!id) {
+        term.stylePrint("make: 'associate' is up to date.");
+        return;
+      }
+      term.stylePrint("make: reading spec for target 'associate'\r\n");
+      jobs[id].forEach((line) => term.stylePrint(line));
+      term.stylePrint("\r\ncc -O2 -Wall -o associate curiosity.c tinkering.c intros.c");
+      term.stylePrint("cc: market_maps.c: skipped, the robots do that now");
+      term.stylePrint("ld: undefined symbol: _you");
+      term.stylePrint(colorText("make: *** [associate] Error 1", "user"));
+      term.stylePrint("\r\nWe're missing one dependency, and it's a person.");
+      term.stylePrint(`Scroll up for the spec, or %apply% ${id} to apply!`);
+    } else if (!target) {
+      term.stylePrint("make: *** No targets specified. Stop.");
+      term.stylePrint("(We could really use an associate, though.)");
+    } else if (target === "coffee") {
+      term.stylePrint("make: 'coffee' is up to date. It is always up to date.");
+    } else if (target === "partner") {
+      term.stylePrint("make: *** No rule to make target 'partner'. Nice try. Stop.");
+    } else {
+      term.stylePrint(`make: *** No rule to make target '${target}'. Stop.`);
+    }
+  },
+
   // Multi-step async application form. The terminal is locked during collection
   // so normal keypress handling is suspended. Returns 1 to tell the main input
   // loop not to re-render the prompt — the async IIFE does that itself when done.
