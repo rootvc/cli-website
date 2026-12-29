@@ -1,0 +1,246 @@
+/* The application pages. Colors are the terminal's own (xterm's bright ANSI
+   palette on black); everything else is an ordinary, accessible form. */
+:root {
+  color-scheme: dark;
+  --bg: #000;
+  --text: #fff;
+  --muted: #b8b8b0;
+  --line: #6d6d68;
+  --yellow: #fce94f;
+  --purple: #ad7fa8;
+  --blue: #729fcf;
+  --green: #8ae234;
+  --red: #ff6b6b;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+body,
+button,
+input,
+textarea {
+  font: 16px/1.5 "Courier New", Courier, monospace;
+}
+.screen {
+  max-width: 47em;
+  padding: 24px 24px 80px;
+}
+.home {
+  display: inline-block;
+  color: inherit;
+  text-decoration: none;
+}
+.home pre {
+  margin: 0 0 36px;
+  font: inherit;
+  /* Shrinks with the screen so the banner never wraps or scrolls. */
+  font-size: min(16px, 3.7vw);
+  line-height: 1.15;
+}
+.prompt {
+  margin: 0 0 18px;
+  overflow-wrap: anywhere;
+}
+.user {
+  color: var(--yellow);
+}
+.path {
+  color: var(--blue);
+}
+.sign {
+  color: var(--green);
+}
+h1,
+h2 {
+  font-size: 1em;
+  line-height: 1.5;
+}
+h1 {
+  margin: 0;
+  color: var(--yellow);
+  font-size: 1.375em;
+}
+h2 {
+  margin: 32px 0 12px;
+  color: var(--blue);
+}
+p,
+ul,
+ol {
+  margin: 0 0 16px;
+}
+ul,
+ol {
+  padding-left: 2em;
+}
+li {
+  margin-bottom: 6px;
+}
+a {
+  color: var(--purple);
+  font-weight: bold;
+  text-underline-offset: 3px;
+}
+.meta,
+.hint,
+.optional,
+.privacy {
+  color: var(--muted);
+}
+.jump {
+  margin-top: 16px;
+}
+#apply {
+  margin-top: 56px;
+  outline: none;
+}
+#apply h2 {
+  margin-top: 0;
+  color: var(--text);
+}
+
+/* Form */
+.field {
+  margin: 28px 0;
+}
+label {
+  display: block;
+  font-weight: bold;
+}
+label::before {
+  content: "? ";
+  color: var(--green);
+}
+.optional {
+  font-weight: normal;
+}
+.hint {
+  margin: 2px 0 0;
+}
+input,
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 11px 12px;
+  color: var(--text);
+  background: #111;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  caret-color: var(--green);
+}
+textarea {
+  resize: vertical;
+}
+::placeholder {
+  color: #8f8f88;
+  opacity: 1;
+}
+input[type="file"] {
+  padding: 8px;
+  border-style: dashed;
+  cursor: pointer;
+}
+::file-selector-button {
+  margin-right: 14px;
+  padding: 7px 12px;
+  color: var(--text);
+  background: #2c2c2c;
+  border: 1px solid var(--line);
+  font: inherit;
+  cursor: pointer;
+}
+button {
+  min-height: 48px;
+  padding: 10px 22px;
+  color: #000;
+  background: var(--green);
+  border: 0;
+  border-radius: 0;
+  font-weight: bold;
+  cursor: pointer;
+}
+button:hover {
+  background: #a5ee5c;
+}
+button[disabled] {
+  color: var(--text);
+  background: #2c2c2c;
+  cursor: progress;
+}
+:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.error {
+  margin: 8px 0 0;
+  color: var(--red);
+}
+.error::before {
+  content: "✗ ";
+}
+.bar {
+  margin: 20px 0 0;
+  overflow: hidden;
+  white-space: pre;
+}
+.status {
+  margin: 16px 0 0;
+}
+.status.bad {
+  color: var(--red);
+}
+/* Bots fill this in; people never meet it. */
+.trap {
+  position: absolute;
+  left: -9999px;
+}
+
+/* Received */
+.received h2::before {
+  content: "✓ ";
+  color: var(--green);
+}
+.received h2:focus {
+  outline: none;
+}
+.cursor {
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  background: var(--text);
+  vertical-align: text-bottom;
+  animation: blink 1.2s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+@media (max-width: 480px) {
+  .screen {
+    padding: 18px 16px 64px;
+  }
+  button {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cursor {
+    animation: none;
+  }
+}

@@ -117,6 +117,25 @@ In local repeated Chromium benchmarks against the previous `HEAD`, median startu
  - homepage first command rendered: `2076.5ms` -> `223.5ms`
  - `#whois-lee` deep link rendered: `1159.9ms` -> `151.9ms`
 
+## Job applications
+
+`/apply/` is the one ordinary page on the site, because a form has to work with
+autofill, file pickers and screen readers. `config/apply.js` lists the roles and
+`scripts/build-apply.js` renders a page for each open one.
+
+The form posts to `netlify/functions/apply.mjs`, which:
+
+1. checks the answers and files (PDF or Word resume, 4 MB in total),
+2. saves the application in a private Netlify Blobs store, and only then tells
+   the applicant it arrived,
+3. adds the person, a list entry, a note and the files in Attio, then deletes
+   the saved copy.
+
+If Attio is down, `netlify/functions/apply-retry.mjs` tries again every ten
+minutes and picks up at the step that failed. Deploy previews use a store of
+their own, so test applications never reach the live list. The settings are in
+`.env.example`; never put an application file anywhere under `dist/`.
+
 ## Hosting
 root.vc is served by **Netlify**, which publishes `dist/` — `server: Netlify` on
 the live response, the apex `A` record points at Netlify's load balancer, and

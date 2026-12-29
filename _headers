@@ -23,3 +23,10 @@
   Cache-Control: public, max-age=3600
 /config/*
   Cache-Control: public, max-age=3600
+
+# The application pages take personal details, so they load nothing from
+# anywhere else, can't be framed by another site, and don't pass on the address.
+/apply/*
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'
+  Referrer-Policy: strict-origin
+  X-Content-Type-Options: nosniff
