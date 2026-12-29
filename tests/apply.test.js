@@ -155,7 +155,13 @@ describe("delivering to Attio", () => {
     const [person] = to("/objects/people/records");
     expect(person.body.data.values.name[0]).toEqual({ first_name: "Ada", last_name: "Example", full_name: "Ada Example" });
     expect(person.headers.Authorization).toBe("Bearer test-key");
-    expect(to(`/lists/${LIST}/entries`)[0].body.data.entry_values).toMatchObject({ stage: "New", source: "Website", applying_for: role.title });
+    expect(to(`/lists/${LIST}/entries`)[0].body.data.entry_values).toMatchObject({
+      stage: "New",
+      source: "Website",
+      applying_for: role.title,
+      date_applied: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      ai_agent_example: expect.stringContaining("It lost two."),
+    });
     const note = to("/notes")[0].body.data;
     expect(note.format).toBe("plaintext");
     expect(note.content).toContain("It lost two.");

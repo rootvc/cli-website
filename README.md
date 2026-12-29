@@ -128,8 +128,9 @@ The form posts to `netlify/functions/apply.mjs`, which:
 1. checks the answers and files (PDF or Word resume, 4 MB in total),
 2. saves the application in a private Netlify Blobs store, and only then tells
    the applicant it arrived,
-3. adds the person, a list entry, a note and the files in Attio, then deletes
-   the saved copy.
+3. adds the person, a list entry (`stage`, `source`, `applying_for`,
+   `date_applied`, `ai_agent_example`, `example_link`), a note and the files in
+   Attio, then deletes the saved copy.
 
 If Attio is down, `netlify/functions/apply-retry.mjs` tries again every ten
 minutes and picks up at the step that failed. Deploy previews use a store of

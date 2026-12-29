@@ -37,6 +37,9 @@ export async function save(store, id, { application, files }, now = new Date()) 
   return modified ? record : null;
 }
 
+// Attio dates have no time zone, so use the day it was at the office.
+const pacificDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+
 const fileName = (app, file) => {
   const person = app.name.replace(/[^\p{L}\p{N} .'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
   return `${person || "Applicant"} - ${file.kind}.${file.ext}`;
@@ -83,7 +86,9 @@ export async function deliver(store, attio, record, role, list) {
         stage: "New",
         source: "Website",
         applying_for: role.title,
-        notes: app.story.slice(0, 1000) || "See the note and files on this person.",
+        date_applied: pacificDay(record.receivedAt),
+        ...(app.story && { ai_agent_example: app.story }),
+        ...(app.storyLink && { example_link: app.storyLink }),
       })
     );
     await step("note", () => attio.addNote(person, `Application: ${role.title}`, noteText(record, role)));
