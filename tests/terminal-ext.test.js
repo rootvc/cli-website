@@ -337,4 +337,18 @@ describe("terminal-ext", () => {
     expect(term.writeln).toHaveBeenCalledWith("\r\nASCII\r\n");
     expect(env.window.ensureASCIIArt).toHaveBeenCalledWith("rootvc-square");
   });
+
+  it("wraps bullets with a hanging indent and leaves other text flush", () => {
+    const { extend } = loadTerminalExt();
+    const term = createTerm({ cols: 20 });
+
+    extend(term);
+    term.stylePrint("  • one two three four five");
+    term.stylePrint("one two three four five");
+
+    expect(term.writeln.mock.calls.map((c) => c[0])).toEqual([
+      "  • one two three\r\n    four five",
+      "one two three four\r\nfive",
+    ]);
+  });
 });

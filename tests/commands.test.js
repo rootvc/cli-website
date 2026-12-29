@@ -114,7 +114,7 @@ describe("apply", () => {
 // Loads the full command set with a fake terminal. `cd` is the one command with
 // real branching logic — a switch over ~, .., /home, /bin and team member names
 // — and it drives term.cwd, which the prompt renders on every keystroke.
-function loadCommands({ cwd = "~", user = "guest", team = { avidan: {} } } = {}) {
+function loadCommands({ cwd = "~", user = "guest", team = { avidan: {} }, jobs = productionJobs } = {}) {
   const term = {
     cwd,
     user,
@@ -127,7 +127,7 @@ function loadCommands({ cwd = "~", user = "guest", team = { avidan: {} } } = {})
   };
   const context = vm.createContext({
     term,
-    jobs: productionJobs,
+    jobs,
     firm: { blurb: "", email: "hello@example.com" },
     team,
     help: {},
@@ -267,5 +267,58 @@ describe("claude", () => {
     expect(box.length).toBeGreaterThan(2);
     const widths = new Set(box.map((l) => l.length));
     expect(widths.size).toBe(1);
+  });
+});
+
+// `make associate` is an easter egg that leads to the associate listing. It is
+// left out of help.js on purpose, so these tests are what notices if it breaks.
+describe("make", () => {
+  function run(args, jobs) {
+    const { commands, term } = loadCommands(jobs ? { jobs } : {});
+    const result = commands.make(args);
+    return { result, term, printed: term.stylePrint.mock.calls.map((c) => c[0]).join("\n") };
+  }
+
+  it.each([
+    [["associate"]],
+    [["Associate"]],
+    [["associates"]],
+    [["-j4", "associate"]],
+    [["me", "an", "associate"]],
+  ])("make %j shows the listing, fails the build, then says how to apply", (args) => {
+    const { result, printed } = run(args);
+    expect(result).toBeUndefined(); // terminal.js renders the prompt as usual
+    expect(printed).toContain("ld: undefined symbol: _you");
+    expect(printed).toContain(productionJobs[1].join("\n"));
+    expect(printed).toContain("%apply% 1 to apply!");
+    // The listing is several screens long, so the punchline has to come last.
+    expect(printed.indexOf("HOW TO APPLY")).toBeLessThan(printed.indexOf("_you"));
+  });
+
+  it("finds the associate job by title, not by id", () => {
+    const { printed } = run(["associate"], { 1: ["Welder"], 7: ["Associate", "", "Hi"] });
+    expect(printed).toContain("%apply% 7 to apply!");
+    expect(printed).not.toContain("Welder");
+  });
+
+  it("is up to date once the job is filled", () => {
+    const { printed } = run(["associate"], {});
+    expect(printed).toBe("make: 'associate' is up to date.");
+  });
+
+  it.each([
+    [[], "No targets specified"],
+    [["-B"], "No targets specified"],
+    [["coffee"], "always up to date"],
+    [["partner"], "Nice try"],
+    [["clean"], "No rule to make target 'clean'"],
+  ])("make %j does not show the listing", (args, expected) => {
+    const { printed } = run(args);
+    expect(printed).toContain(expected);
+    expect(printed).not.toContain("to apply!");
+  });
+
+  it("is not advertised in help", () => {
+    expect(readFileSync("config/help.js", "utf8")).not.toMatch(/%make%/);
   });
 });

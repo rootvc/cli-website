@@ -212,7 +212,7 @@ describe("TUI directory", () => {
     submit();
     expect(env.window.fetch).toHaveBeenCalledTimes(1);
     expect(JSON.parse(env.window.fetch.mock.calls[0][1].body).position).toBe(
-      "Venture Capital Associate"
+      "Associate"
     );
     resolve({ ok: false });
     await new Promise((r) => setTimeout(r, 0));
