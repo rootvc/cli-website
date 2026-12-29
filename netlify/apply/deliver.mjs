@@ -43,6 +43,13 @@ const pacificDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone
 // Applications saved before the form recorded a source don't have one.
 const sourceOf = (app) => app.source || DEFAULT_SOURCE;
 
+// The boxes this applicant was shown, each with its answer as Attio has it.
+// Applications saved before the form had boxes were shown none.
+const answeredChecks = (app, role) =>
+  (role.checks || [])
+    .filter(({ id }) => typeof app.checks?.[id] === "boolean")
+    .map((check) => ({ ...check, answer: app.checks[check.id] ? "Yes" : "Not checked" }));
+
 const fileName = (app, file) => {
   const person = app.name.replace(/[^\p{L}\p{N} .'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
   return `${person || "Applicant"} - ${file.kind}.${file.ext}`;
@@ -66,6 +73,7 @@ function noteText(record, role) {
     app.story || "(no written answer)",
     ...(app.storyLink ? ["", `Link: ${app.storyLink}`] : []),
     ...(kinds.includes("screenshot") ? ["", "Screenshot: in the Files tab"] : []),
+    ...answeredChecks(app, role).flatMap(({ label, answer }) => ["", label, answer]),
   ].join("\n");
 }
 
@@ -93,6 +101,7 @@ export async function deliver(store, attio, record, role, list) {
         date_applied: pacificDay(record.receivedAt),
         ...(app.story && { ai_agent_example: app.story }),
         ...(app.storyLink && { example_link: app.storyLink }),
+        ...Object.fromEntries(answeredChecks(app, role).map(({ attio: field, answer }) => [field, answer])),
       })
     );
     await step("note", () => attio.addNote(person, `Application: ${role.title}`, noteText(record, role)));

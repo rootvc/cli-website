@@ -11,6 +11,9 @@
 //            line and the texts under two headings: how to apply, and the
 //            equal opportunity statement
 //   story    the one question every applicant answers
+//   checks   boxes to check, none of them required: `id` names the field on the
+//            form, `attio` the slug of a select on the Attio list with the
+//            options "Yes" and "Not checked"
 //   listEnv  name of the environment variable holding the ID of the Attio list
 //            that applications for this role are added to
 //   open     false takes the page down and refuses new applications
@@ -38,6 +41,18 @@ const roles = [
       label: "Show us one thing you had an AI agent do",
       hint: "What did you ask for, what did it get wrong, and what did you change? A few sentences is plenty. Please leave out anything confidential.",
     },
+    checks: [
+      {
+        id: "onsite",
+        label: "I'm comfortable commuting to and working on-site at your San Francisco office.",
+        attio: "on_site_in_sf",
+      },
+      {
+        id: "authorized",
+        label: "I'm legally authorized to work in the United States.",
+        attio: "us_work_authorization",
+      },
+    ],
     listEnv: "ATTIO_LIST_CHIEF_OF_STAFF",
     open: true,
   },

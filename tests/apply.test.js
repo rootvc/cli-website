@@ -276,6 +276,43 @@ describe("delivering to Attio", () => {
     expect(to(`/lists/${LIST}/entries`)[0].body.data.entry_values.source).toBe("Website");
   });
 
+  const checked = (...answers) => {
+    const data = form();
+    role.checks.forEach(({ id }, i) => {
+      data.append(id, "no");
+      if (answers[i]) data.append(id, "yes");
+    });
+    return data;
+  };
+
+  it("shows in Attio which boxes were checked, and lets an empty one through", async () => {
+    const store = memoryStore();
+    const { attio, to } = fakeAttio();
+    const result = await readApplication(checked(true, false), roles);
+    expect(result.errors).toBeUndefined();
+    await deliver(store, attio, await save(store, ID, result), role, LIST);
+    const values = to(`/lists/${LIST}/entries`)[0].body.data.entry_values;
+    expect(role.checks.map(({ attio: field }) => values[field])).toEqual(["Yes", "Not checked"]);
+    const { content } = to("/notes")[0].body.data;
+    expect(content).toContain(`${role.checks[0].label}\nYes`);
+    expect(content).toContain(`${role.checks[1].label}\nNot checked`);
+  });
+
+  it("leaves the boxes blank for someone who was never shown them", async () => {
+    const store = memoryStore();
+    const { attio, to } = fakeAttio();
+    // From a page opened before the boxes existed, then from a copy saved then.
+    const fromOldPage = await saved(store);
+    expect(fromOldPage.application.checks).toEqual({});
+    delete fromOldPage.application.checks;
+    expect(await deliver(store, attio, fromOldPage, role, LIST)).toBe(true);
+    const values = to(`/lists/${LIST}/entries`)[0].body.data.entry_values;
+    for (const { attio: field, label } of role.checks) {
+      expect(values).not.toHaveProperty(field);
+      expect(to("/notes")[0].body.data.content).not.toContain(label);
+    }
+  });
+
   it("leaves a fresh application to the request that is delivering it", async () => {
     const store = memoryStore();
     const { attio, calls } = fakeAttio();
@@ -338,6 +375,20 @@ describe("the pages", () => {
       expect(html).toContain(`<label for="${id}">`);
       if (id !== "website") expect(html).toContain(`id="${id}-error"`);
     }
+  });
+
+  it("has a labelled check box for each statement, empty and not required", () => {
+    const { document, window } = createBrowserEnv({ html });
+    const sent = () => new window.FormData(document.querySelector("form.apply"));
+    for (const { id, label } of role.checks) {
+      const box = document.getElementById(id);
+      expect(document.querySelector(`label[for="${id}"]`).textContent).toBe(label);
+      expect([box.type, box.checked, box.required]).toEqual(["checkbox", false, false]);
+      expect(sent().getAll(id)).toEqual(["no"]);
+      box.checked = true;
+      expect(sent().getAll(id)).toEqual(["no", "yes"]);
+    }
+    expect(buildApplyPages([{ ...role, checks: undefined }])[0].content).not.toContain("<fieldset");
   });
 
   it("loads nothing from another site and has no inline script or style", () => {

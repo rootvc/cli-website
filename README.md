@@ -131,14 +131,18 @@ The form posts to `netlify/functions/apply.mjs`, which:
 2. saves the application in a private Netlify Blobs store, and only then tells
    the applicant it arrived,
 3. adds the person, a list entry (`stage`, `source`, `applying_for`,
-   `date_applied`, `ai_agent_example`, `example_link`), a note and the files in
-   Attio, then deletes the saved copy.
+   `date_applied`, `ai_agent_example`, `example_link` and one field per check
+   box), a note and the files in Attio, then deletes the saved copy.
 
 `source` is Website unless the link to the page carries a code we know, as in
 `/apply/chief-of-staff?v=<code>`. The codes are in `SOURCES` in
 `netlify/apply/validate.mjs`, each matching an option on the Attio list's Source
 field. Keep them short and meaningless, since applicants see the address. The
 LinkedIn profile is optional on the form, but required with a code.
+
+Check boxes are `checks` in `config/apply.js`. An empty one doesn't stop anyone:
+Attio shows "Not checked", or nothing if the page they used didn't have the box.
+Add the field to the Attio list before the box goes live.
 
 If Attio is down, `netlify/functions/apply-retry.mjs` tries again every ten
 minutes and picks up at the step that failed. Deploy previews use a store of
