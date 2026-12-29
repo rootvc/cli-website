@@ -56,6 +56,25 @@ function renderField({ id, label, hint, optional, control }) {
           </div>`;
 }
 
+// A browser sends nothing at all for an empty box. The hidden field in front of
+// each one says the question was asked.
+function renderChecks(checks) {
+  if (!checks?.length) return "";
+  return `
+          <fieldset class="field checks">
+            <legend>Check what's true for you</legend>${checks
+              .map(
+                ({ id, label }) => `
+            <input type="hidden" name="${id}" value="no">
+            <div class="check">
+              <input type="checkbox" id="${id}" name="${id}" value="yes">
+              <label for="${id}">${esc(label)}</label>
+            </div>`
+              )
+              .join("")}
+          </fieldset>`;
+}
+
 function renderForm(role) {
   const input = (attributes) => (common) => `<input ${common} ${attributes}>`;
   return `<form class="apply" action="/api/apply" method="post" enctype="multipart/form-data" data-email="${esc(firm.email)}">
@@ -109,7 +128,7 @@ function renderForm(role) {
             },
           ]
             .map(renderField)
-            .join("")}
+            .join("")}${renderChecks(role.checks)}
           <p class="privacy">We use what you send only to consider you for a job at ${esc(firm.name)}. It's kept in our private recruiting records. To have it removed, email <a href="mailto:${esc(firm.email)}">${esc(firm.email)}</a>.</p>
           <button type="submit">Send application</button>
           <p class="bar" aria-hidden="true" hidden></p>

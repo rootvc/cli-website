@@ -97,6 +97,13 @@ async function readFile(file, allowed) {
   return type.ok(bytes) ? { bytes, mime: type.mime, ext: ext === "jpeg" ? "jpg" : ext } : null;
 }
 
+// True or false for each box on the page they used. A box that page didn't have
+// is left out, so "wasn't asked" never looks like "left empty".
+function readChecks(form, checks = []) {
+  const asked = checks.filter(({ id }) => form.has(id));
+  return Object.fromEntries(asked.map(({ id }) => [id, form.getAll(id).includes("yes")]));
+}
+
 export async function readApplication(form, roles) {
   const errors = {};
   const role = roles.find((r) => r.slug === text(form, "role") && r.open);
@@ -110,6 +117,7 @@ export async function readApplication(form, roles) {
     linkedin: text(form, "linkedin"),
     story: text(form, "story", { multiline: true }),
     storyLink: text(form, "storyLink"),
+    checks: readChecks(form, role.checks),
   };
 
   // Too long is an error rather than a silent cut: the applicant should know if

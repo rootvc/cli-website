@@ -141,6 +141,37 @@ textarea {
   color: #8f8f88;
   opacity: 1;
 }
+fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+  font-weight: bold;
+}
+legend::before {
+  content: "? ";
+  color: var(--green);
+}
+.check {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+}
+.check label {
+  font-weight: normal;
+}
+.check label::before {
+  content: none;
+}
 input[type="file"] {
   padding: 8px;
   border-style: dashed;
