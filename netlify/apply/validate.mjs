@@ -18,7 +18,8 @@ export const LIMITS = {
 // Where an application came from: the `v` in a link we posted, and the option it
 // becomes in Attio's "Source" field. The codes are short on purpose, so the
 // address doesn't announce it. Visitors can edit the address, so anything not
-// listed here counts as the website.
+// listed here counts as the website. Arriving with a code makes the LinkedIn
+// profile required; js/apply.js asks for it on the page.
 const SOURCES = new Map([["k7", "LinkedIn"]]);
 export const DEFAULT_SOURCE = "Website";
 
@@ -79,6 +80,8 @@ function webUrl(value, hostTest = () => true) {
 }
 
 const isLinkedIn = (host) => host === "linkedin.com" || host.endsWith(".linkedin.com");
+// A person's page, rather than the home page or a company.
+const isProfile = (href) => /^\/(in|pub)\/[^/]/i.test(new URL(href).pathname);
 
 // Browsers send an empty, nameless file for a file input left blank.
 const chosen = (value) =>
@@ -122,7 +125,9 @@ export async function readApplication(form, roles) {
   else if (!errors.email && !EMAIL.test(app.email)) errors.email = "That email doesn't look right. Mind checking it?";
 
   const linkedin = webUrl(app.linkedin, isLinkedIn);
-  if (linkedin === null) errors.linkedin ??= "That doesn't look like a LinkedIn link. Try linkedin.com/in/your-name.";
+  const needsProfile = app.source !== DEFAULT_SOURCE;
+  if (needsProfile && !app.linkedin) errors.linkedin = "Please add your LinkedIn profile.";
+  else if (linkedin === null || (needsProfile && !isProfile(linkedin))) errors.linkedin ??= "That doesn't look like a LinkedIn link. Try linkedin.com/in/your-name.";
   else app.linkedin = linkedin;
 
   const storyLink = webUrl(app.storyLink);

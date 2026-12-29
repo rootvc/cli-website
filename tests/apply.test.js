@@ -110,6 +110,30 @@ describe("reading an application", () => {
     expect((await readApplication(form({ resume: undefined }), roles)).errors).toHaveProperty("resume");
   });
 
+  it.each([
+    "linkedin.com/in/ada",
+    "www.linkedin.com/in/ada/",
+    "http://linkedin.com/in/ada",
+    "https://www.linkedin.com/in/ada?utm_source=share&utm_medium=member_ios",
+    "https://uk.linkedin.com/in/ada-l%C3%B3pez-1b2/en#about",
+  ])("takes %s as the profile a coded link requires", async (linkedin) => {
+    expect((await readApplication(form({ v: "k7", linkedin }), roles)).errors).toBeUndefined();
+  });
+
+  it.each([undefined, " ", "Ada Example", "linkedin.com", "linkedin.com/in/", "linkedin.com/company/root", "example.com/in/ada"])(
+    "refuses %s as the profile a coded link requires",
+    async (linkedin) => {
+      expect(Object.keys((await readApplication(form({ v: "k7", linkedin }), roles)).errors)).toEqual(["linkedin"]);
+      expect(Object.keys((await readApplication(form({ v: "k7", linkedin, resume: undefined }), roles)).errors)).toEqual(["linkedin"]);
+    }
+  );
+
+  it("leaves the profile optional without a code we know", async () => {
+    expect((await readApplication(form(), roles)).errors).toBeUndefined();
+    expect((await readApplication(form({ v: "other" }), roles)).errors).toBeUndefined();
+    expect((await readApplication(form({ linkedin: "linkedin.com/company/root" }), roles)).errors).toBeUndefined();
+  });
+
   it("takes a screenshot or a link in place of a written story, but needs one of them", async () => {
     expect((await readApplication(form({ story: "", screenshot: png() }), roles)).errors).toBeUndefined();
     expect((await readApplication(form({ story: "", storyLink: "example.com/video" }), roles)).errors).toBeUndefined();
@@ -144,7 +168,7 @@ describe("reading an application", () => {
     ["constructor", "Website"],
     ["Our CEO", "Website"],
   ])("reads a link's v=%s as %s", async (v, source) => {
-    expect((await readApplication(form({ v }), roles)).application.source).toBe(source);
+    expect((await readApplication(form({ v, linkedin: "linkedin.com/in/ada" }), roles)).application.source).toBe(source);
   });
 
   it("refuses a role that has closed", async () => {
@@ -235,7 +259,7 @@ describe("delivering to Attio", () => {
   it("keeps the source through a failure and a later retry", async () => {
     const store = memoryStore();
     const { attio, to } = fakeAttio({ fail: { "/objects/people/records/query": [500] } });
-    const record = await saved(store, { v: "k7" }, new Date(Date.now() - 10 * 60 * 1000));
+    const record = await saved(store, { v: "k7", linkedin: "linkedin.com/in/ada" }, new Date(Date.now() - 10 * 60 * 1000));
     expect(await deliver(store, attio, record, role, LIST)).toBe(false);
 
     await retryPending(store, attio, { roles, env, now: Date.now() + 6 * 60 * 1000 });
@@ -364,6 +388,38 @@ describe("where an application came from", () => {
     env.document.querySelector("[name=v]").value = "";
     env.loadScript("js/apply.js");
     expect(sentCode(env)).toBe("k7");
+  });
+
+  it("makes the LinkedIn profile required on the page, without saying why", () => {
+    const labelled = ({ document }) => document.querySelector('label[for="linkedin"]').textContent.trim();
+    const errorsAfterSend = (env, answers) => {
+      const { document, window } = env;
+      const f = document.querySelector("form.apply");
+      for (const [name, value] of Object.entries({ name: "Ada", email: "ada@example.com", story: "s", ...answers })) f.elements[name].value = value;
+      window.XMLHttpRequest = class {
+        upload = {};
+        open() {}
+        setRequestHeader() {}
+        send() {
+          env.sent = true;
+        }
+      };
+      f.dispatchEvent(new window.Event("submit", { cancelable: true }));
+      return [...document.querySelectorAll(".error:not([hidden])")].map((e) => e.id);
+    };
+
+    const coded = open(`${PAGE}?v=k7`);
+    expect(labelled(coded)).toBe("LinkedIn");
+    expect(coded.document.querySelector("#linkedin").required).toBe(true);
+    expect(errorsAfterSend(coded, {})).toEqual(["linkedin-error"]);
+    expect(errorsAfterSend(coded, { linkedin: "linkedin.com" })).toEqual(["linkedin-error"]);
+    expect(coded.sent).toBeUndefined();
+    expect(errorsAfterSend(coded, { linkedin: "www.linkedin.com/in/ada?trk=x" })).toEqual([]);
+    expect(coded.sent).toBe(true);
+
+    const plain = open(PAGE);
+    expect(labelled(plain)).toBe("LinkedIn (optional)");
+    expect(errorsAfterSend(plain, {})).toEqual(["resume-error"]);
   });
 
   it("still works when the browser blocks storage", () => {

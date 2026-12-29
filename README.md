@@ -137,7 +137,8 @@ The form posts to `netlify/functions/apply.mjs`, which:
 `source` is Website unless the link to the page carries a code we know, as in
 `/apply/chief-of-staff?v=<code>`. The codes are in `SOURCES` in
 `netlify/apply/validate.mjs`, each matching an option on the Attio list's Source
-field. Keep them short and meaningless, since applicants see the address.
+field. Keep them short and meaningless, since applicants see the address. The
+LinkedIn profile is optional on the form, but required with a code.
 
 If Attio is down, `netlify/functions/apply-retry.mjs` tries again every ten
 minutes and picks up at the step that failed. Deploy previews use a store of
