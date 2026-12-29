@@ -9,7 +9,7 @@
 //   pending/<id>/file/<n>      the uploaded files
 //   done/<id>                  when it was delivered, and nothing personal
 
-import { reference } from "./validate.mjs";
+import { DEFAULT_SOURCE, reference } from "./validate.mjs";
 
 const appKey = (id) => `pending/${id}/application`;
 const fileKey = (id, n) => `pending/${id}/file/${n}`;
@@ -40,6 +40,9 @@ export async function save(store, id, { application, files }, now = new Date()) 
 // Attio dates have no time zone, so use the day it was at the office.
 const pacificDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 
+// Applications saved before the form recorded a source don't have one.
+const sourceOf = (app) => app.source || DEFAULT_SOURCE;
+
 const fileName = (app, file) => {
   const person = app.name.replace(/[^\p{L}\p{N} .'-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 80);
   return `${person || "Applicant"} - ${file.kind}.${file.ext}`;
@@ -52,6 +55,7 @@ function noteText(record, role) {
     `Applied for: ${role.title}`,
     `Received: ${record.receivedAt.replace("T", " ").slice(0, 16)} UTC`,
     `Reference: ${reference(record.id)}`,
+    `Source: ${sourceOf(app)}`,
     "",
     `Name: ${app.name}`,
     `Email: ${app.email}`,
@@ -84,7 +88,7 @@ export async function deliver(store, attio, record, role, list) {
     await step("entry", () =>
       attio.addToList(list, person, {
         stage: "New",
-        source: "Website",
+        source: sourceOf(app),
         applying_for: role.title,
         date_applied: pacificDay(record.receivedAt),
         ...(app.story && { ai_agent_example: app.story }),

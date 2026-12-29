@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createAttio } from "../netlify/apply/attio.mjs";
 import { alreadyReceived, deliver, retryPending, save } from "../netlify/apply/deliver.mjs";
+import { createBrowserEnv } from "./helpers/browser-env.js";
 import { MAX_FILES_BYTES, readApplication, reference, submissionId } from "../netlify/apply/validate.mjs";
 
 const require = createRequire(import.meta.url);
@@ -133,6 +135,18 @@ describe("reading an application", () => {
     expect(Object.keys(errors)).toEqual([field]);
   });
 
+  it.each([
+    ["k7", "LinkedIn"],
+    ["K7", "LinkedIn"],
+    ["linkedin", "Website"],
+    [undefined, "Website"],
+    ["", "Website"],
+    ["constructor", "Website"],
+    ["Our CEO", "Website"],
+  ])("reads a link's v=%s as %s", async (v, source) => {
+    expect((await readApplication(form({ v }), roles)).application.source).toBe(source);
+  });
+
   it("refuses a role that has closed", async () => {
     const closed = [{ ...role, open: false }];
     expect((await readApplication(form(), closed)).errors).toHaveProperty("form");
@@ -218,6 +232,26 @@ describe("delivering to Attio", () => {
     expect([...store.map.keys()]).toEqual([`done/${ID}`]);
   });
 
+  it("keeps the source through a failure and a later retry", async () => {
+    const store = memoryStore();
+    const { attio, to } = fakeAttio({ fail: { "/objects/people/records/query": [500] } });
+    const record = await saved(store, { v: "k7" }, new Date(Date.now() - 10 * 60 * 1000));
+    expect(await deliver(store, attio, record, role, LIST)).toBe(false);
+
+    await retryPending(store, attio, { roles, env, now: Date.now() + 6 * 60 * 1000 });
+    expect(to(`/lists/${LIST}/entries`)[0].body.data.entry_values.source).toBe("LinkedIn");
+    expect(to("/notes")[0].body.data.content).toContain("Source: LinkedIn");
+  });
+
+  it("delivers an application saved before sources were recorded", async () => {
+    const store = memoryStore();
+    const { attio, to } = fakeAttio();
+    const record = await saved(store);
+    delete record.application.source;
+    expect(await deliver(store, attio, record, role, LIST)).toBe(true);
+    expect(to(`/lists/${LIST}/entries`)[0].body.data.entry_values.source).toBe("Website");
+  });
+
   it("leaves a fresh application to the request that is delivering it", async () => {
     const store = memoryStore();
     const { attio, calls } = fakeAttio();
@@ -301,5 +335,45 @@ describe("the pages", () => {
     expect(html).toContain(`<a href="/#fg-${role.jobId}">Read the full description</a>`);
     expect(text).not.toContain("LEAD A FLEET");
     expect(text).not.toContain(jobs[role.jobId][4]);
+  });
+});
+
+describe("where an application came from", () => {
+  const page = buildApplyPages(roles)[0].content;
+  const PAGE = "https://root.vc/apply/chief-of-staff/";
+  const open = (url) => {
+    const env = createBrowserEnv({ url, html: page });
+    env.loadScript("js/apply.js");
+    return env;
+  };
+  const sentCode = ({ window, document }) => new window.FormData(document.querySelector("form.apply")).get("v");
+
+  it("is sent with the form when the link says so", () => {
+    expect(sentCode(open(`${PAGE}?v=k7`))).toBe("k7");
+    expect(sentCode(open(PAGE))).toBe("");
+  });
+
+  it("is never named on the page or in its script", () => {
+    const script = readFileSync(new URL("../js/apply.js", import.meta.url), "utf8");
+    for (const text of [page, script]) expect(text).not.toMatch(/k7|\bsource\b|came from/i);
+  });
+
+  it("survives leaving to read the description and coming back without it", () => {
+    const env = open(`${PAGE}?v=k7`);
+    env.window.history.replaceState(null, "", "/apply/#apply");
+    env.document.querySelector("[name=v]").value = "";
+    env.loadScript("js/apply.js");
+    expect(sentCode(env)).toBe("k7");
+  });
+
+  it("still works when the browser blocks storage", () => {
+    const env = createBrowserEnv({ url: `${PAGE}?v=k7`, html: page });
+    Object.defineProperty(env.window, "sessionStorage", {
+      get() {
+        throw new Error("blocked");
+      },
+    });
+    env.loadScript("js/apply.js");
+    expect(sentCode(env)).toBe("k7");
   });
 });

@@ -21,6 +21,17 @@
           (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16)
         );
   field("submissionId").value = newId();
+
+  // Kept for this tab, so it survives reading the description and coming back.
+  let v = new URLSearchParams(window.location.search).get("v");
+  try {
+    if (v) sessionStorage.setItem("v", v);
+    else v = sessionStorage.getItem("v");
+  } catch {
+    // Storage is blocked. The address alone still works.
+  }
+  field("v").value = v || "";
+
   // Our own messages replace the browser's pop-ups, which vanish and are read
   // out inconsistently. Set here so the browser still checks without scripts.
   form.noValidate = true;
