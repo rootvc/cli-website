@@ -31,6 +31,11 @@
     // Storage is blocked. The address alone still works.
   }
   field("v").value = v || "";
+  const needsProfile = Boolean(v);
+  if (needsProfile) {
+    field("linkedin").required = true;
+    form.querySelector('label[for="linkedin"] .optional')?.remove();
+  }
 
   // Our own messages replace the browser's pop-ups, which vanish and are read
   // out inconsistently. Set here so the browser still checks without scripts.
@@ -71,7 +76,9 @@
     if (!value("name")) errors.name = "Please tell us your name.";
     if (!value("email")) errors.email = "Please add your email so we can reply.";
     else if (!/^\S+@\S+\.\S{2,}$/.test(value("email"))) errors.email = "That email doesn't look right. Mind checking it?";
-    if (!file("resume") && !value("linkedin")) errors.resume = "Please add a resume, or your LinkedIn profile below.";
+    if (needsProfile && !value("linkedin")) errors.linkedin = "Please add your LinkedIn profile.";
+    else if (needsProfile && !/linkedin\.com\/(in|pub)\/[^/\s]/i.test(value("linkedin"))) errors.linkedin = "That doesn't look like a LinkedIn link. Try linkedin.com/in/your-name.";
+    if (!file("resume") && !value("linkedin") && !needsProfile) errors.resume = "Please add a resume, or your LinkedIn profile below.";
     if (file("resume") && !/\.(pdf|docx?)$/i.test(file("resume").name)) errors.resume = "We can read a PDF or Word file here. Mind trying one of those?";
     if (file("screenshot") && !/\.(png|jpe?g|webp)$/i.test(file("screenshot").name)) errors.screenshot = "We can read a PNG, JPG or WebP picture here.";
     const resumeSize = file("resume")?.size || 0;
