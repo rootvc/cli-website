@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { minify } = require("terser");
 const { writePages } = require("./build-pages");
+const { writeApplyPages } = require("./build-apply");
 
 const rootDir = path.resolve(__dirname, "..");
 const outDir = path.join(rootDir, "dist");
@@ -233,6 +234,8 @@ async function main() {
   // The crawlable static mirror, plus dist/index.html. Part of `npm run build`
   // so every Netlify deploy regenerates it from the current config/*.js.
   writePages();
+  // The job application pages, from config/apply.js.
+  writeApplyPages();
   // Must follow writePages(), which writes the index.html this rewrites.
   fingerprintHomepageScripts();
 }
