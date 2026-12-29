@@ -264,7 +264,7 @@ describe("terminal-ext", () => {
     expect(term.command).toHaveBeenCalledWith("help");
   });
 
-  it("routes deep links through executeCommandLine without double prompts", () => {
+  it("routes deep links through executeCommandLine and leaves a prompt to type at", () => {
     const { extend } = loadTerminalExt();
     const term = createTerm();
 
@@ -275,13 +275,44 @@ describe("terminal-ext", () => {
 
     expect(term.executeCommandLine).toHaveBeenCalledWith("whois lee", {
       addToHistory: false,
-      promptAfter: false,
+      promptAfter: true,
       showLeadingNewline: false,
       // Deep links are the only way to address a specific company or person
       // now, and a fragment fires no pageview of its own, so these arrivals
       // would otherwise be invisible in analytics.
       trackAnalytics: true,
     });
+  });
+
+  it("prints no prompt over a form when a resize replays the deep link", () => {
+    const { extend } = loadTerminalExt();
+    const term = createTerm();
+    extend(term);
+    term.deepLink = "fg 1";
+    term.activeInput = { label: "Email address: ", buffer: "" };
+    term.executeCommandLine = vi.fn(() => Promise.resolve());
+    term.runDeepLink({ replay: true });
+    expect(term.executeCommandLine).toHaveBeenCalledWith(
+      "fg 1",
+      expect.objectContaining({ promptAfter: false })
+    );
+  });
+
+  it("marks a deep link as an arrival only while it runs", async () => {
+    // openURL replaces the /#apply-2 history entry then, so Back from the form
+    // doesn't run the link again.
+    const { extend } = loadTerminalExt();
+    const term = createTerm();
+    extend(term);
+    term.deepLink = "apply 2";
+    const seen = [];
+    term.executeCommandLine = vi.fn(async () => {
+      seen.push(term.arriving);
+    });
+    term.runDeepLink();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(seen).toEqual([true]);
+    expect(term.arriving).toBe(false);
   });
 
   it("does not re-count a deep link when a resize replays it", () => {

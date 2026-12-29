@@ -121,7 +121,9 @@ In local repeated Chromium benchmarks against the previous `HEAD`, median startu
 
 `/apply/` is the one ordinary page on the site, because a form has to work with
 autofill, file pickers and screen readers. `config/apply.js` lists the roles and
-`scripts/build-apply.js` renders a page for each open one.
+`scripts/build-apply.js` renders a page for each open one. The page is only the
+form. The description is in `config/jobs.js`, like every job, and `fg 2` prints
+it. A job with a `form` there is applied for on that page: `apply 2` opens it.
 
 The form posts to `netlify/functions/apply.mjs`, which:
 

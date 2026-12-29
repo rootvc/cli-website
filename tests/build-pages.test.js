@@ -580,6 +580,12 @@ describe("llms.txt", () => {
     }
   });
 
+  it("llms-full.txt says where to apply for each job", () => {
+    const full = fileNamed("llms-full.txt");
+    expect(full).toContain(`Apply: ${config.firm.email}`);
+    expect(full).toContain(`Apply: ${ORIGIN}/apply/#apply`);
+  });
+
   it("llms-full.txt carries the full descriptions", () => {
     const full = fileNamed("llms-full.txt");
     for (const company of Object.values(config.portfolio)) {

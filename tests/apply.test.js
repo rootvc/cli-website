@@ -6,7 +6,8 @@ import { MAX_FILES_BYTES, readApplication, reference, submissionId } from "../ne
 
 const require = createRequire(import.meta.url);
 const config = require("../config/apply.js");
-const { buildApplyPages, renderPosting } = require("../scripts/build-apply.js");
+const { jobs } = require("../config/jobs.js");
+const { buildApplyPages } = require("../scripts/build-apply.js");
 
 // Tested as if open, so closing a role in the config never breaks these.
 const role = { ...config.roles[0], open: true };
@@ -254,6 +255,18 @@ describe("the pages", () => {
     expect(pages[1].content).toBe(html);
   });
 
+  it("is where the terminal's `apply` command lands for every job with a form", () => {
+    // Uses the real config: if a role closes, or a second one opens and /apply/
+    // becomes a list, the job's `form` in config/jobs.js has to change too.
+    const live = buildApplyPages();
+    for (const job of Object.values(jobs).filter((j) => j.form)) {
+      const [, path, id] = /^\/(.+\/)#(.+)$/.exec(job.form);
+      const { content } = live.find((p) => p.path === `${path}index.html`);
+      expect(content).toContain(`<section id="${id}"`);
+      expect(content).toContain(`<h1 id="apply-title">${job[0]}</h1>`);
+    }
+  });
+
   it("lists the roles when there is more than one, and says so when there are none", () => {
     const two = buildApplyPages([role, { ...role, slug: "associate", title: "Associate" }]);
     expect(two.at(-1).content).toContain('href="/apply/associate/"');
@@ -276,9 +289,17 @@ describe("the pages", () => {
     expect(html).toContain('content="noindex, follow"');
   });
 
-  it("escapes the posting and reads the config/jobs.js line format", () => {
-    expect(renderPosting(["ABOUT", "", "One", "two <b>", "  • a", "  • b"])).toBe(
-      "<h2>ABOUT</h2>\n        <p>One two &lt;b&gt;</p>\n        <ul><li>a</li><li>b</li></ul>"
-    );
+  it("is only the form, with the listing's how-to, a link to the rest and its statement", () => {
+    const [title, , meta] = jobs[role.jobId];
+    expect(html).toContain(`<h1 id="apply-title">${title}</h1>`);
+    expect(html).toContain(meta);
+    expect(role.howTo).toMatch(/^Skip the cover letter/);
+    expect(role.statement).toMatch(/equal opportunity.*Fair Chance Ordinance/);
+    const text = html.replaceAll("&#39;", "'");
+    expect(text).toContain(role.howTo);
+    expect(text).toContain(role.statement);
+    expect(html).toContain(`<a href="/#fg-${role.jobId}">Read the full description</a>`);
+    expect(text).not.toContain("LEAD A FLEET");
+    expect(text).not.toContain(jobs[role.jobId][4]);
   });
 });

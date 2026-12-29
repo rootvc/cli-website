@@ -85,7 +85,7 @@
     done.innerHTML =
       '<h2 tabindex="-1">We\'ve got your application.</h2><p>Thanks for applying! We\'ll review your application and get back to you soon.</p><p>Your reference is <b class="user"></b>.</p><p>While you\'re here, <a href="/#tldr">meet our portfolio</a> or <a href="/#whois">the team</a>.</p><p class="prompt" aria-hidden="true"><b class="user">guest</b>:rootpc <b class="path">~</b> <b class="sign">$</b> <span class="cursor"></span></p>';
     done.querySelector("b").textContent = reference;
-    document.getElementById("apply-title").remove();
+    document.querySelector(".intro")?.remove();
     form.replaceWith(done);
     done.querySelector("h2").focus();
   }

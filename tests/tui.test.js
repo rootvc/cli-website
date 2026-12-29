@@ -192,6 +192,16 @@ describe("TUI directory", () => {
     key("Escape", doc.activeElement);
     expect(doc.querySelector("dialog").open).toBe(false);
   });
+  it("links a job with a form page to that page, outside the frame", () => {
+    const doc = setup("#fg-2");
+    expect(doc.querySelector("#detail h1").textContent).toBe("Chief of Staff");
+    const link = doc.querySelector("#detail a.primary");
+    expect(link.getAttribute("href")).toBe("/apply/#apply");
+    expect(link.target).toBe("_top");
+    env.window.location.hash = "#apply-2";
+    env.window.dispatchEvent(new env.window.HashChangeEvent("hashchange"));
+    expect(doc.querySelector("dialog")?.open).toBeFalsy();
+  });
   it("keeps failed application input and permits retry without duplicate submissions", async () => {
     const doc = setup("#apply-1");
     let resolve;

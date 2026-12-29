@@ -92,19 +92,16 @@ a {
 .meta,
 .hint,
 .optional,
-.privacy {
+.privacy,
+.statement {
   color: var(--muted);
 }
-.jump {
-  margin-top: 16px;
-}
 #apply {
-  margin-top: 56px;
   outline: none;
 }
-#apply h2 {
-  margin-top: 0;
-  color: var(--text);
+
+.statement {
+  margin-top: 40px;
 }
 
 /* Form */

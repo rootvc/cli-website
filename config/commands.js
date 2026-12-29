@@ -822,11 +822,12 @@ const commands = {
 
   // Prints all lines of a job listing.
   fg: function (args) {
-    const job = jobs[args];
+    const id = _jobId(args);
+    const job = jobs[id];
 
     if (job) {
       job.map((line) => term.stylePrint(line));
-      term.stylePrint(`\r\n%apply% ${args} to apply!`);
+      term.stylePrint(`\r\n%apply% ${id} to apply!`);
     } else {
       term.stylePrint(`job id ${args} not found.`);
     }
@@ -867,18 +868,19 @@ const commands = {
     }
   },
 
-  // Multi-step async application form. The terminal is locked during collection
+  // A job with a page of its own is applied for there. Otherwise this is a
+  // multi-step async application form. The terminal is locked during collection
   // so normal keypress handling is suspended. Returns 1 to tell the main input
   // loop not to re-render the prompt — the async IIFE does that itself when done.
   //
   // collectInput() resolves to: a string on submit, "" if skipped (optional
   // fields), or null on Ctrl+C. Null means the user cancelled.
   apply: function (args) {
-    const jobId = args && (Array.isArray(args) ? args[0] : args);
-    const hasJob = Object.prototype.hasOwnProperty.call(jobs, jobId);
-    const job = hasJob ? jobs[jobId] : null;
+    const job = jobs[_jobId(args)];
 
-    if (hasJob) {
+    if (job && job.form) {
+      term.openURL(job.form, false);
+    } else if (job) {
       term.locked = true;
 
       (async () => {
@@ -984,6 +986,16 @@ for (const [key, val] of Object.entries(portfolio)) {
   if (val["demo"]) {
     commands[key] = () => term.displayURL(val["demo"]);
   }
+}
+
+// The id of the job someone means, by number (`fg 2`) or by title
+// (`fg chief-of-staff`). Undefined if there is no such job.
+function _jobId(args) {
+  const words = [].concat(args || []);
+  const slug = words.join("-").toLowerCase();
+  return Object.keys(jobs).find(
+    (id) => id === String(words[0]) || jobs[id][0].toLowerCase().replace(/ /g, "-") === slug
+  );
 }
 
 // Returns the list of files visible in the current directory.

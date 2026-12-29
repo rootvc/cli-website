@@ -153,6 +153,10 @@ const extend = (term) => {
     if (term._initialized) {
       if (newWindow) {
         window.open(url, "_blank");
+      } else if (term.arriving) {
+        // A deep link like /#apply-2 brought them here. Take its place in their
+        // history, or Back would run it again and bounce them forward.
+        window.location.replace(url);
       } else {
         window.location.href = url;
       }
@@ -446,9 +450,12 @@ const extend = (term) => {
     // so every keystroke was echoed twice.
     if (replay && term.NO_REPLAY.includes(term.parseCommandLine(term.deepLink).cmd)) return;
     if (term.deepLink != "") {
+      term.arriving = !replay; // read by openURL
       term.executeCommandLine(term.deepLink, {
         addToHistory: false,
-        promptAfter: false,
+        // Without a prompt the cursor sits at column 0, and the first command
+        // typed comes out scrambled. A form owns the keyboard, so not then.
+        promptAfter: !term.activeInput,
         showLeadingNewline: false,
         // Deep links are how visitors now reach a specific company or person,
         // so these are the arrivals worth counting. Fragments never fire a
@@ -456,6 +463,8 @@ const extend = (term) => {
         trackAnalytics: !replay,
       }).catch((error) => {
         console.error("Deep link failed", error);
+      }).finally(() => {
+        term.arriving = false;
       });
     }
   };

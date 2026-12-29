@@ -400,7 +400,7 @@ function renderLlmsFull({ firm, portfolio, team, jobs }) {
       "",
       ...rest.map((line) => line.trim()),
       "",
-      `Apply: ${firm.email}`,
+      `Apply: ${jobs[id].form ? absUrl(jobs[id].form) : firm.email}`,
       ""
     );
   }
