@@ -15,6 +15,13 @@ export const LIMITS = {
   storyLink: 1000,
 };
 
+// Where an application came from: the `v` in a link we posted, and the option it
+// becomes in Attio's "Source" field. The codes are short on purpose, so the
+// address doesn't announce it. Visitors can edit the address, so anything not
+// listed here counts as the website.
+const SOURCES = new Map([["k7", "LinkedIn"]]);
+export const DEFAULT_SOURCE = "Website";
+
 const startsWith = (bytes, signature) =>
   signature.every((byte, i) => bytes[i] === byte);
 const PDF = [0x25, 0x50, 0x44, 0x46];
@@ -94,6 +101,7 @@ export async function readApplication(form, roles) {
 
   const app = {
     role: role.slug,
+    source: SOURCES.get(text(form, "v").toLowerCase()) ?? DEFAULT_SOURCE,
     name: text(form, "name"),
     email: text(form, "email").toLowerCase(),
     linkedin: text(form, "linkedin"),

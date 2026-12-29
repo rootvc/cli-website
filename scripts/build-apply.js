@@ -61,6 +61,7 @@ function renderForm(role) {
   return `<form class="apply" action="/api/apply" method="post" enctype="multipart/form-data" data-email="${esc(firm.email)}">
           <input type="hidden" name="role" value="${esc(role.slug)}">
           <input type="hidden" name="submissionId" value="">
+          <input type="hidden" name="v" value="">
           <div class="trap" aria-hidden="true">
             <label for="website">Leave this empty</label>
             <input id="website" name="website" tabindex="-1" autocomplete="off">
