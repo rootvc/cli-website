@@ -6,7 +6,7 @@
 // one indexed URL (noindex, like welcome.htm and tui.html).
 //
 //   /apply/          the open role, or a list when there is more than one
-//   /apply/<slug>/   one role: the posting, then the form
+//   /apply/<slug>/   one role: the form. `fg` in the terminal has the description
 //
 // No analytics on these pages: people type personal details here.
 
@@ -44,36 +44,6 @@ __    __         _
 
 const prompt = (command) =>
   `<p class="prompt" aria-hidden="true"><b class="user">guest</b>:rootpc <b class="path">~</b> <b class="sign">$</b> ${esc(command)}</p>`;
-
-// config/jobs.js line format to HTML.
-function renderPosting(lines) {
-  const html = [];
-  let bullets = [];
-  let paragraph = [];
-  const flush = () => {
-    if (paragraph.length) html.push(`<p>${paragraph.map(esc).join(" ")}</p>`);
-    if (bullets.length) html.push(`<ul>${bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>`);
-    paragraph = [];
-    bullets = [];
-  };
-  for (const line of lines) {
-    const bullet = /^\s*• (.*)$/.exec(line);
-    if (bullet) {
-      if (paragraph.length) flush();
-      bullets.push(bullet[1]);
-    } else if (!line.trim()) {
-      flush();
-    } else if (line === line.toUpperCase() && /[A-Z]/.test(line)) {
-      flush();
-      html.push(`<h2>${esc(line)}</h2>`);
-    } else {
-      if (bullets.length) flush();
-      paragraph.push(line.trim());
-    }
-  }
-  flush();
-  return html.join("\n        ");
-}
 
 function renderField({ id, label, hint, optional, control }) {
   const described = [hint && `${id}-hint`, `${id}-error`].filter(Boolean).join(" ");
@@ -180,17 +150,16 @@ function renderRole(role) {
   return page({
     title: `${role.title} at ${firm.name}`,
     canonical: url(role),
-    body: `<section class="posting">
-        ${prompt(`fg ${role.slug}`)}
-        <h1>${esc(role.title)}</h1>
+    body: `<section id="apply" tabindex="-1" aria-labelledby="apply-title">
+        ${prompt(`apply ${role.jobId}`)}
+        <h1 id="apply-title">${esc(role.title)}</h1>
         <p class="meta">${esc(role.meta)}</p>
-        <p class="jump">Ready? <a href="#apply">Skip to the application</a>. It takes a few minutes, no cover letter.</p>
-        ${renderPosting(role.posting)}
-        </section>
-        <section id="apply" tabindex="-1" aria-labelledby="apply-title">
-        ${prompt(`apply ${role.slug}`)}
-        <h2 id="apply-title">Great! Let's get your application started.</h2>
+        <div class="intro">
+          <p>${esc(role.howTo)}</p>
+          <p><a href="/#fg-${esc(role.jobId)}">Read the full description</a></p>
+        </div>
         ${renderForm(role)}
+        <p class="statement">${esc(role.statement)}</p>
         </section>`,
   });
 }
@@ -231,6 +200,6 @@ function writeApplyPages() {
   console.log(`apply pages: ${pages.map((p) => p.path).join(", ")}`);
 }
 
-module.exports = { buildApplyPages, renderPosting, writeApplyPages };
+module.exports = { buildApplyPages, writeApplyPages };
 
 if (require.main === module) writeApplyPages();

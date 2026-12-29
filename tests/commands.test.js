@@ -145,6 +145,43 @@ function loadCommands({ cwd = "~", user = "guest", team = { avidan: {} }, jobs =
   return { commands, term };
 }
 
+describe("the Chief of Staff job, which has a form page", () => {
+  const lines = (term) => term.stylePrint.mock.calls.map(([line]) => line);
+
+  it("is listed by `jobs` next to the associate job", () => {
+    const { commands, term } = loadCommands();
+    commands.jobs([]);
+    expect(lines(term)).toEqual(expect.arrayContaining(["[1] Associate", "[2] Chief of Staff"]));
+  });
+
+  it.each([[["2"]], [["chief-of-staff"]], [["Chief", "of", "Staff"]]])(
+    "fg %j prints the listing and how to apply",
+    (args) => {
+      const { commands, term } = loadCommands();
+      commands.fg(args);
+      expect(lines(term)).toEqual([...productionJobs[2], "\r\n%apply% 2 to apply!"]);
+      expect(term.openURL).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([[["2"]], [["chief-of-staff"]]])("apply %j opens the form in the same tab", (args) => {
+    const { commands, term } = loadCommands();
+    // Not 1, so the terminal draws its prompt again as usual.
+    expect(commands.apply(args)).toBeUndefined();
+    expect(term.openURL.mock.calls).toEqual([["/apply/#apply", false]]);
+    expect(term.locked).toBeFalsy();
+  });
+
+  it("leaves the associate job as it was", () => {
+    const { commands, term } = loadCommands();
+    commands.fg(["1"]);
+    expect(lines(term)).toEqual([...productionJobs[1], "\r\n%apply% 1 to apply!"]);
+    commands.fg(["99"]);
+    expect(term.stylePrint).toHaveBeenLastCalledWith("job id 99 not found.");
+    expect(term.openURL).not.toHaveBeenCalled();
+  });
+});
+
 describe("cd", () => {
   // Table ported from #51 (@astonm, 2021), which never landed. The cases still
   // describe the intended behaviour; only the harness has changed.

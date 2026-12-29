@@ -284,6 +284,23 @@ describe("terminal-ext", () => {
     });
   });
 
+  it("marks a deep link as an arrival only while it runs", async () => {
+    // openURL replaces the /#apply-2 history entry then, so Back from the form
+    // doesn't run the link again.
+    const { extend } = loadTerminalExt();
+    const term = createTerm();
+    extend(term);
+    term.deepLink = "apply 2";
+    const seen = [];
+    term.executeCommandLine = vi.fn(async () => {
+      seen.push(term.arriving);
+    });
+    term.runDeepLink();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(seen).toEqual([true]);
+    expect(term.arriving).toBe(false);
+  });
+
   it("does not re-count a deep link when a resize replays it", () => {
     // xterm clears its buffer on resize, so resizeListener reruns the deep link
     // to redraw the output. That is the same visit — counting it again inflates

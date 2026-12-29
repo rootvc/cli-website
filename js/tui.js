@@ -174,7 +174,8 @@
           controls(mount.querySelector(".content-scroll"))[0] ||
           mount.querySelector(".content-scroll")
       );
-    if (command === "apply" && own(jobs, selected)) openApplication();
+    if (command === "apply" && own(jobs, selected) && !jobs[selected].form)
+      openApplication();
   }
   function go(page, id = "") {
     const hash =
@@ -314,7 +315,14 @@
       job[0]
     )}</h1><div class="job-copy">${escape(
       job.slice(2).join("\n")
-    )}</div><div class="detail-actions"><button class="action primary" data-apply>Apply for this role ↗</button></div>`;
+    )}</div><div class="detail-actions">${
+      // The TUI can be a frame over the terminal, so a form page needs _top.
+      job.form
+        ? `<a class="action primary" href="${escape(
+            job.form
+          )}" target="_top">Apply for this role ↗</a>`
+        : `<button class="action primary" data-apply>Apply for this role ↗</button>`
+    }</div>`;
   }
   function contact() {
     const a = firm.address;
