@@ -453,7 +453,9 @@ const extend = (term) => {
       term.arriving = !replay; // read by openURL
       term.executeCommandLine(term.deepLink, {
         addToHistory: false,
-        promptAfter: false,
+        // Without a prompt the cursor sits at column 0, and the first command
+        // typed comes out scrambled. A form owns the keyboard, so not then.
+        promptAfter: !term.activeInput,
         showLeadingNewline: false,
         // Deep links are how visitors now reach a specific company or person,
         // so these are the arrivals worth counting. Fragments never fire a
